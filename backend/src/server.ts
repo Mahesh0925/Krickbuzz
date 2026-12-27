@@ -95,6 +95,7 @@ const initialMatch = {
   lastBall: 'Match underway',
 };
 const match = { ...initialMatch };
+let shuttingDown = false;
 const repositoryReady = initializeRepository().then((snapshot) => {
   if (!snapshot) return;
   const hadLegacyPasswords = (snapshot.users as Array<Record<string, unknown>>).some((user) =>
@@ -632,38 +633,49 @@ async function bootstrapAdmin(): Promise<void> {
   users.push({ id: id(), email, name: 'Match Admin', role: 'admin', passwordHash });
   await persistState({ users, predictions, chats, balls, match, lastSeq: lastSequence });
 }
-if (process.env.NODE_ENV !== 'test')
-  void repositoryReady
-    .then(bootstrapAdmin)
-    .then(() => {
-      server.listen(port, '0.0.0.0', () => {
-        console.log(`Krikbuzz API listening on port ${port}`);
-        const interval = Number(process.env.SIMULATOR_INTERVAL_MS || 2500);
-        timer = setInterval(() => {
-          if (running && match.status === 'LIVE') makeBall();
-        }, Number.isFinite(interval) ? Math.max(1000, interval) : 2500);
-        timer.unref();
+const startup = process.env.NODE_ENV !== 'test'
+  ? repositoryReady
+    .then(() => shuttingDown ? undefined : bootstrapAdmin())
+    .then(async () => {
+      if (shuttingDown) return;
+      await new Promise<void>((resolve, reject) => {
+        const onError = (error: Error) => reject(error);
+        server.once('error', onError);
+        server.listen(port, '0.0.0.0', () => {
+          server.off('error', onError);
+          resolve();
+        });
       });
+      if (shuttingDown) return;
+      console.log(`Krikbuzz API listening on port ${port}`);
+      const interval = Number(process.env.SIMULATOR_INTERVAL_MS || 2500);
+      timer = setInterval(() => {
+        if (running && match.status === 'LIVE') makeBall();
+      }, Number.isFinite(interval) ? Math.max(1000, interval) : 2500);
+      timer.unref();
     })
-    .catch((error: unknown) => {
+    .catch(async (error: unknown) => {
       console.error(error instanceof RepositoryStartupError
         ? `${error.code ? '[' + error.code + '] ' : ''}${error.message}`
-        : 'API initialization failed. Check database schema and write permissions.');
-      void closeRepository();
+        : 'API initialization failed.');
       process.exitCode = 1;
-    });
-let shuttingDown = false;
+      await closeRepository();
+    })
+  : Promise.resolve();
 async function shutdown(): Promise<void> {
   if (shuttingDown) return;
   shuttingDown = true;
   if (timer) clearInterval(timer);
+  // Initialization may still be connecting or writing the initial admin.
+  await startup;
+  await repositoryReady.catch(() => undefined);
   for (const client of clients) client.close(1001, 'Server shutting down');
   const deadline = setTimeout(() => {
     for (const client of clients) client.terminate();
     server.closeAllConnections();
   }, 5000);
   deadline.unref();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  if (server.listening) await new Promise<void>((resolve) => server.close(() => resolve()));
   clearTimeout(deadline);
   await closeRepository();
 }

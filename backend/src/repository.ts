@@ -1,6 +1,6 @@
 import { createClient } from 'redis';
 import './config.js';
-import { databaseStartupError, redisStartupError } from './startup-errors.js';
+import { databaseStartupError, logDatabaseError, redisStartupError } from './startup-errors.js';
 
 export type PersistedState = {
   users: unknown[];
@@ -77,11 +77,15 @@ export async function initializeRepository(): Promise<PersistedState | undefined
     }
   }
   if (!prisma) return undefined;
+  let operation = 'PrismaClient.$connect';
   try {
+    await prisma.$connect();
+    operation = 'AppState.findUnique';
     const snapshot = await prisma.appState.findUnique({ where: { id: 'demo' } });
     if (process.env.NODE_ENV === 'production') console.info('PostgreSQL connected; AppState is readable.');
     return (snapshot?.payload as PersistedState | undefined) ?? undefined;
   } catch (error) {
+    logDatabaseError(error, operation);
     throw databaseStartupError(error);
   }
 }
@@ -100,6 +104,7 @@ export function persistState(state: PersistedState): Promise<void> {
           update: { payload: snapshot as never },
         });
       } catch (error) {
+        logDatabaseError(error, 'AppState.upsert');
         const failure = databaseStartupError(error);
         console.error(`Prisma state snapshot failed [${failure.code}]: ${failure.message}`);
         throw failure;
