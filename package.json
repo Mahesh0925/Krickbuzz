@@ -1,0 +1,29 @@
+{
+  "name": "krikbuzz-live",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c green,cyan \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "npm --workspace backend run dev",
+    "dev:web": "npm --workspace frontend run dev",
+    "build": "npm --workspace backend run build && npm --workspace frontend run build",
+    "test": "npm --workspace backend test && npm --workspace frontend test",
+    "load-test": "npm --workspace backend run load-test",
+    "format": "prettier --plugin prettier-plugin-prisma --plugin @prettier/plugin-xml --write \"**/*.{ts,tsx,js,jsx,json,css,html,md,yml,yaml,prisma,svg}\" && prettier --write --parser json frontend/public/manifest.webmanifest",
+    "format:check": "prettier --plugin prettier-plugin-prisma --plugin @prettier/plugin-xml --check \"**/*.{ts,tsx,js,jsx,json,css,html,md,yml,yaml,prisma,svg}\" && prettier --check --parser json frontend/public/manifest.webmanifest",
+    "start:api": "npm --workspace backend run start"
+  },
+  "devDependencies": {
+    "@prettier/plugin-xml": "^3.4.2",
+    "concurrently": "^9.1.2",
+    "effect": "^4.2.2",
+    "prettier": "^3.10.3",
+    "prettier-plugin-prisma": "^5.0.0"
+  },
+  "engines": {
+    "node": "22.x"
+  }
+}

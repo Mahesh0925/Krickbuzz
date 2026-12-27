@@ -1,0 +1,19 @@
+Krickbuzz/
+  backend/
+    prisma/schema.prisma
+    src/ (API, routes, simulator, AI and persistence)
+    tests/
+    package.json
+    tsconfig.json
+  frontend/
+    public/
+    src/
+    package.json
+    vite.config.ts
+    vercel.json
+  .env.example
+  .gitignore
+  package.json
+  package-lock.json
+  vercel.json
+  README.md

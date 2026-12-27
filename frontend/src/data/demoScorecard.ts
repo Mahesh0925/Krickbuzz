@@ -1,0 +1,67 @@
+export const firstInnings = {
+  team: 'Australia',
+  shortName: 'AUS',
+  total: 187,
+  wickets: 6,
+  overs: '20.0',
+  extras: 8,
+  runsPerOver: [9, 10, 5, 11, 9, 10, 5, 12, 7, 8, 11, 6, 10, 9, 7, 12, 6, 9, 10, 21],
+  batting: [
+    {
+      name: 'David Warner',
+      howOut: 'c Suryakumar b Bumrah',
+      runs: 52,
+      balls: 31,
+      fours: 6,
+      sixes: 2,
+    },
+    { name: 'Travis Head', howOut: 'c Rinku b Arshdeep', runs: 33, balls: 19, fours: 4, sixes: 2 },
+    { name: 'Mitchell Marsh', howOut: 'c Axar b Kuldeep', runs: 28, balls: 21, fours: 2, sixes: 1 },
+    { name: 'Steve Smith', howOut: 'c Hardik b Arshdeep', runs: 18, balls: 15, fours: 1, sixes: 0 },
+    {
+      name: 'Glenn Maxwell',
+      howOut: 'c Suryakumar b Bumrah',
+      runs: 24,
+      balls: 13,
+      fours: 1,
+      sixes: 2,
+    },
+    { name: 'Marcus Stoinis', howOut: 'lbw b Axar', runs: 14, balls: 9, fours: 0, sixes: 1 },
+    { name: 'Tim David', howOut: 'not out', runs: 7, balls: 5, fours: 0, sixes: 0 },
+    { name: 'Matthew Wade', howOut: 'not out', runs: 3, balls: 3, fours: 0, sixes: 0 },
+    { name: 'Pat Cummins', howOut: 'did not bat', runs: 0, balls: 0, fours: 0, sixes: 0 },
+    { name: 'Mitchell Starc', howOut: 'did not bat', runs: 0, balls: 0, fours: 0, sixes: 0 },
+    { name: 'Josh Hazlewood', howOut: 'did not bat', runs: 0, balls: 0, fours: 0, sixes: 0 },
+  ],
+  bowling: [
+    { name: 'Arshdeep Singh', overs: '4.0', maidens: 0, runs: 42, wickets: 2 },
+    { name: 'Jasprit Bumrah', overs: '4.0', maidens: 0, runs: 31, wickets: 1 },
+    { name: 'Mohammed Siraj', overs: '4.0', maidens: 0, runs: 39, wickets: 1 },
+    { name: 'Axar Patel', overs: '4.0', maidens: 0, runs: 27, wickets: 1 },
+    { name: 'Kuldeep Yadav', overs: '3.0', maidens: 0, runs: 30, wickets: 1 },
+    { name: 'Hardik Pandya', overs: '1.0', maidens: 0, runs: 18, wickets: 0 },
+  ],
+};
+
+export const indiaBatters = [
+  'Suryakumar Yadav',
+  'Rinku Singh',
+  'Hardik Pandya',
+  'Axar Patel',
+  'Jasprit Bumrah',
+  'Sanju Samson',
+  'Ravindra Jadeja',
+  'Kuldeep Yadav',
+  'Arshdeep Singh',
+  'Mohammed Siraj',
+  'Prasidh Krishna',
+];
+
+export const australiaBowlers = [
+  'Mitchell Starc',
+  'Josh Hazlewood',
+  'Pat Cummins',
+  'Adam Zampa',
+  'Nathan Ellis',
+  'Tanveer Sangha',
+];

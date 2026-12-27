@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  fan
+  admin
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String
+  passwordHash String
+  role         Role          @default(fan)
+  predictions  Prediction[]
+  messages     ChatMessage[]
+  createdAt    DateTime      @default(now())
+}
+
+model Match {
+  id          String        @id
+  title       String
+  status      String        @default("LIVE")
+  innings     Innings[]
+  balls       Ball[]
+  predictions Prediction[]
+  messages    ChatMessage[]
+  createdAt   DateTime      @default(now())
+}
+
+model Innings {
+  id          String @id @default(cuid())
+  matchId     String
+  match       Match  @relation(fields: [matchId], references: [id])
+  number      Int
+  battingTeam String
+  total       Int    @default(0)
+  wickets     Int    @default(0)
+  balls       Ball[]
+
+  @@unique([matchId, number])
+}
+
+model Player {
+  id      String @id @default(cuid())
+  name    String
+  team    String
+  batting Ball[] @relation("Batter")
+  bowling Ball[] @relation("Bowler")
+}
+
+model Ball {
+  id         String   @id @default(cuid())
+  matchId    String
+  match      Match    @relation(fields: [matchId], references: [id])
+  inningsId  String
+  innings    Innings  @relation(fields: [inningsId], references: [id])
+  seq        Int
+  over       Int
+  batterId   String
+  batter     Player   @relation("Batter", fields: [batterId], references: [id])
+  bowlerId   String
+  bowler     Player   @relation("Bowler", fields: [bowlerId], references: [id])
+  runs       Int
+  extras     Int      @default(0)
+  wicket     Boolean  @default(false)
+  legal      Boolean  @default(true)
+  kind       String
+  commentary String
+  createdAt  DateTime @default(now())
+
+  @@unique([matchId, seq])
+  @@index([matchId, seq])
+}
+
+model Prediction {
+  id      String @id @default(cuid())
+  userId  String
+  user    User   @relation(fields: [userId], references: [id])
+  matchId String
+  match   Match  @relation(fields: [matchId], references: [id])
+  innings Int
+  over    Int
+  bucket  String
+  points  Int    @default(0)
+
+  @@unique([userId, matchId, innings, over])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  matchId   String
+  match     Match    @relation(fields: [matchId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([matchId, createdAt])
+}
+
+model Commentary {
+  id        String   @id @default(cuid())
+  matchId   String
+  seq       Int
+  text      String
+  createdAt DateTime @default(now())
+
+  @@unique([matchId, seq])
+}
+
+model InningsSummary {
+  id         String   @id @default(cuid())
+  matchId    String
+  innings    Int
+  highlights Json
+  createdAt  DateTime @default(now())
+}
+
+model PushSubscription {
+  id           String   @id @default(cuid())
+  userId       String
+  endpoint     String
+  subscription Json
+  createdAt    DateTime @default(now())
+
+  @@unique([userId, endpoint])
+}
+
+// The demo simulator currently has one authoritative match state. This snapshot
+// provides restart recovery until match transitions are moved into row-level transactions.
+model AppState {
+  id        String   @id
+  payload   Json
+  updatedAt DateTime @updatedAt
+}

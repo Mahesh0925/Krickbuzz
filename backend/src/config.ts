@@ -1,0 +1,52 @@
+import dotenv from 'dotenv';
+import { fileURLToPath } from 'node:url';
+
+// Workspace commands run from backend. Also support the repository's local .env.
+// Tests use their explicitly supplied environment and never load local secrets.
+if (process.env.NODE_ENV !== 'test') {
+  dotenv.config();
+  dotenv.config({ path: fileURLToPath(new URL('../../.env', import.meta.url)) });
+}
+
+const production = process.env.NODE_ENV === 'production';
+
+export function validateEnvironment(): void {
+  if (!production) return;
+  const required = ['JWT_SECRET', 'DATABASE_URL', 'FRONTEND_URL'] as const;
+  const missing = required.filter((key) => !process.env[key]?.trim());
+  if (missing.length) throw new Error(`Missing required environment variables: ${missing.join(', ')}`);
+  if (process.env.JWT_SECRET!.length < 32) throw new Error('JWT_SECRET must be at least 32 characters in production');
+  if (!/^postgres(?:ql)?:\/\//.test(process.env.DATABASE_URL!)) throw new Error('DATABASE_URL must be a PostgreSQL URL');
+}
+
+validateEnvironment();
+
+const configuredOrigins = (process.env.FRONTEND_URL || '')
+  .split(',').map((origin) => origin.trim()).filter(Boolean);
+if (production && configuredOrigins.length === 0) {
+  throw new Error('FRONTEND_URL must contain at least one frontend origin');
+}
+function isLoopback(hostname: string): boolean {
+  return hostname === 'localhost' || hostname.endsWith('.localhost') ||
+    hostname.startsWith('127.') || hostname === '[::1]';
+}
+const origins = new Set(configuredOrigins.map((origin) => {
+  let url: URL;
+  try { url = new URL(origin); } catch { throw new Error('FRONTEND_URL must contain valid origins'); }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password ||
+      url.pathname !== '/' || url.search || url.hash || (production && url.protocol !== 'https:') ||
+      (production && isLoopback(url.hostname))) {
+    throw new Error('FRONTEND_URL must contain valid frontend origins');
+  }
+  return url.origin;
+}));
+
+export function isAllowedOrigin(origin: string): boolean {
+  if (origins.has(origin)) return true;
+  if (production) return false;
+  try {
+    const url = new URL(origin);
+    return ['http:', 'https:'].includes(url.protocol) &&
+      isLoopback(url.hostname) && url.origin === origin;
+  } catch { return false; }
+}

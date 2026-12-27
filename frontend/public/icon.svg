@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect
+    width="64"
+    height="64"
+    rx="16"
+    fill="#d2ff3b"
+  /><path d="M15 12h9v17l16-17h12L34 31l19 21H40L24 36v16h-9z" fill="#0a100e" /><circle
+    cx="48"
+    cy="13"
+    r="4"
+    fill="#ff7d46"
+  /></svg>
