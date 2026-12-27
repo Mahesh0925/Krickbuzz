@@ -11,12 +11,26 @@ if (process.env.NODE_ENV !== 'test') {
 const production = process.env.NODE_ENV === 'production';
 
 export function validateEnvironment(): void {
+  validateRedisUrl(process.env.REDIS_URL);
   if (!production) return;
   const required = ['JWT_SECRET', 'DATABASE_URL', 'FRONTEND_URL'] as const;
   const missing = required.filter((key) => !process.env[key]?.trim());
   if (missing.length) throw new Error(`Missing required environment variables: ${missing.join(', ')}`);
   if (process.env.JWT_SECRET!.length < 32) throw new Error('JWT_SECRET must be at least 32 characters in production');
   if (!/^postgres(?:ql)?:\/\//.test(process.env.DATABASE_URL!)) throw new Error('DATABASE_URL must be a PostgreSQL URL');
+}
+
+export function validateRedisUrl(value: string | undefined): void {
+  if (!value) return;
+  try {
+    const url = new URL(value);
+    if (/[\s]/.test(value) || !['redis:', 'rediss:'].includes(url.protocol) || !url.hostname) {
+      throw new Error();
+    }
+  } catch {
+    // URL errors can contain the original input, including credentials.
+    throw new Error('REDIS_URL must be a redis:// or rediss:// connection URI without a command prefix');
+  }
 }
 
 validateEnvironment();
