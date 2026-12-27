@@ -1,4 +1,5 @@
 import { isAllowedOrigin } from './config.js';
+import { RepositoryStartupError } from './startup-errors.js';
 import express from 'express';
 import cors from 'cors';
 import { createServer } from 'node:http';
@@ -644,8 +645,10 @@ if (process.env.NODE_ENV !== 'test')
         timer.unref();
       });
     })
-    .catch(() => {
-      console.error('Repository initialization failed; check database and Redis configuration');
+    .catch((error: unknown) => {
+      console.error(error instanceof RepositoryStartupError
+        ? error.message
+        : 'API initialization failed. Check database schema and write permissions.');
       void closeRepository();
       process.exitCode = 1;
     });

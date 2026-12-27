@@ -1,5 +1,6 @@
 import { createClient } from 'redis';
 import './config.js';
+import { databaseStartupError, redisStartupError } from './startup-errors.js';
 
 export type PersistedState = {
   users: unknown[];
@@ -62,18 +63,26 @@ export function checkRedis(): Promise<ConnectionCheck> {
 
 export async function initializeRepository(): Promise<PersistedState | undefined> {
   if (redisPublisher && redisSubscriber) {
-    await Promise.all([redisPublisher.connect(), redisSubscriber.connect()]);
-    await redisSubscriber.subscribe('krikbuzz:events', (message) => {
-      try {
-        eventHandler?.(JSON.parse(message));
-      } catch (error) {
-        console.error('Ignoring malformed Redis event', error);
-      }
-    });
+    try {
+      await Promise.all([redisPublisher.connect(), redisSubscriber.connect()]);
+      await redisSubscriber.subscribe('krikbuzz:events', (message) => {
+        try {
+          eventHandler?.(JSON.parse(message));
+        } catch {
+          console.error('Ignoring malformed Redis event');
+        }
+      });
+    } catch (error) {
+      throw redisStartupError(error);
+    }
   }
   if (!prisma) return undefined;
-  const snapshot = await prisma.appState.findUnique({ where: { id: 'demo' } });
-  return (snapshot?.payload as PersistedState | undefined) ?? undefined;
+  try {
+    const snapshot = await prisma.appState.findUnique({ where: { id: 'demo' } });
+    return (snapshot?.payload as PersistedState | undefined) ?? undefined;
+  } catch (error) {
+    throw databaseStartupError(error);
+  }
 }
 
 export function persistState(state: PersistedState): Promise<void> {
@@ -106,8 +115,8 @@ export async function publishEvent(event: unknown): Promise<boolean> {
     try {
       await redisPublisher.publish('krikbuzz:events', JSON.stringify(event));
       return true;
-    } catch (error) {
-      console.error('Redis event publish failed', error);
+    } catch {
+      console.error('Redis event publish failed');
     }
   }
   return false;
