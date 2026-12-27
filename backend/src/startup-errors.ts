@@ -1,4 +1,8 @@
-export class RepositoryStartupError extends Error {}
+export class RepositoryStartupError extends Error {
+  constructor(message: string, readonly code?: string) {
+    super(message);
+  }
+}
 
 function errorCode(error: unknown): string {
   if (!error || typeof error !== 'object') return '';
@@ -12,11 +16,16 @@ export function databaseStartupError(error: unknown): RepositoryStartupError {
     P1001: 'Database is unreachable. Check the Supabase pooler host, port and network access in DATABASE_URL.',
     P1002: 'Database connection timed out. Check the Supabase pooler settings and availability.',
     P1003: 'The configured database does not exist. Check the database name in DATABASE_URL.',
+    P1008: 'Database operation timed out. Check connectivity and connection limits.',
     P1010: 'Database access was denied. Check the database user permissions.',
     P1011: 'Database TLS connection failed. Check the Supabase connection URI and SSL settings.',
     P1012: 'Database configuration is invalid. Check the PostgreSQL connection URI.',
+    P1017: 'The database closed the connection. Check the pooler and network availability.',
+    P2010: 'A database query failed. Check schema compatibility and permissions.',
     P2021: 'Database schema is missing a required table. Initialize the Prisma schema, including AppState.',
     P2022: 'Database schema is missing a required column. Review and apply the Prisma schema.',
+    P2024: 'The database connection pool timed out. Check connection limits.',
+    P2037: 'The database has too many open connections. Check pool limits.',
   };
   let code = errorCode(error);
   // Some Prisma initialization failures omit errorCode.
@@ -26,8 +35,9 @@ export function databaseStartupError(error: unknown): RepositoryStartupError {
     else if (/timed out/i.test(error.message)) code = 'P1002';
     else if (/certificate|TLS|SSL/i.test(error.message)) code = 'P1011';
   }
+  const reportedCode = /^P\d{4}$/.test(errorCode(error)) ? errorCode(error) : 'PRISMA_UNKNOWN';
   return new RepositoryStartupError(messages[code] ||
-    'Database initialization failed. Check DATABASE_URL, the AppState table and database permissions.');
+    'Database initialization failed. Check DATABASE_URL, the AppState table and database permissions.', reportedCode);
 }
 
 export function redisStartupError(error: unknown): RepositoryStartupError {

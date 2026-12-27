@@ -25,7 +25,8 @@ Run `npm run build` and `npm test` to build and test both workspaces. The simula
 
 1. Create a Supabase project and copy the PostgreSQL **Session pooler** connection URI from the Connect panel. Use the database password and URL-encode special characters in it.
 2. Set `DATABASE_URL` to that URI with TLS enabled (`sslmode=require`). Use the connection details provided by Supabase for your region. Keep the URI server-side.
-3. Run `npm --workspace backend run db:generate` and initialize the schema with `npm --workspace backend run db:push` on a new database. Review the proposed changes and back up existing data before applying schema changes. For a managed production schema, establish reviewed Prisma migrations before subsequent changes.
+3. Run `npm --workspace backend run db:generate`. Check the connection and schema with `npm --workspace backend run db:check`. This performs read-only catalog queries.
+4. This project has no Prisma migrations directory. For an initial schema sync, back up the database and preview the SQL with `npm --workspace backend run db:diff`. Review every statement, especially any drops or changes to existing tables. Only after review, run `npm --workspace backend run db:push` interactively. The command does not use force or accept data loss. For subsequent production changes, establish reviewed migrations.
 4. The demo engine restores its `AppState` snapshot and sequence cursor at startup. Deploy one backend instance. Redis pub/sub does not provide leader election or durable replay, and multiple simulator instances can overwrite snapshots.
 
 ## Optional Upstash Redis
@@ -115,7 +116,7 @@ Connection checks return `unavailable` on failure or timeout. The database check
 - **CORS** Check that `FRONTEND_URL` contains the exact browser origin, including scheme. Production accepts HTTPS origins only. Redeploy after changes.
 - **WebSockets** Check the Render HTTPS origin and `wss` scheme, the `/ws` path, and the browser origin allowlist. Check network proxies for WebSocket upgrade support. Reconnect uses the last sequence cursor.
 - **Database** Verify the Supabase pooler hostname, port, URL-encoded password, TLS setting and schema. A missing `AppState` table prevents startup. Check network restrictions and connection limits.
-- **Startup database errors** Copy the Supabase Session pooler URI into Render's `DATABASE_URL`. On a trusted machine with the same database URL configured in the environment or root `.env`, run `npx prisma db push --schema backend/prisma/schema.prisma` from the repository root to initialize a new database. Review schema changes and back up existing data first. Prisma creates the `AppState` table used for recovery. Redeploy after applying the schema.
+- **Startup database errors** Copy the Supabase Session pooler URI into Render's `DATABASE_URL`. Direct Supabase endpoints commonly require IPv6, which Render does not support for outbound connections. Use the exact URI from Supabase Connect, including the pooler username and port 5432, with `sslmode=require`. Do not construct the pooler host from the direct host. On a trusted machine, configure the same URI in the environment or root `.env`, then run the read-only `npm --workspace backend run db:check`. Follow the schema review steps above if tables are missing.
 - **Startup logs** The API reports a safe database or Redis error category. Do not paste connection URIs into logs or support messages. If Redis is unused, remove `REDIS_URL` from Render and redeploy.
 - **Render cold starts** A sleeping service may take time to respond. Check Render service logs and plan limits.
 - **Missing variables** Check the Render environment and production validation messages. Vercel variables must be set before the frontend build.

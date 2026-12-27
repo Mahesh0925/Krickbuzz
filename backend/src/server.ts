@@ -647,7 +647,7 @@ if (process.env.NODE_ENV !== 'test')
     })
     .catch((error: unknown) => {
       console.error(error instanceof RepositoryStartupError
-        ? error.message
+        ? `${error.code ? '[' + error.code + '] ' : ''}${error.message}`
         : 'API initialization failed. Check database schema and write permissions.');
       void closeRepository();
       process.exitCode = 1;

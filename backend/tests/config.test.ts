@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { validateRedisUrl } from '../src/config.js';
+import { validateDatabaseUrl, validateRedisUrl } from '../src/config.js';
+
+describe('database configuration', () => {
+  it('accepts PostgreSQL URIs and rejects malformed values without exposing them', () => {
+    expect(() => validateDatabaseUrl('postgresql://user:example@db.example:5432/postgres?sslmode=require')).not.toThrow();
+    for (const value of [undefined, 'psql postgresql://user:secret@db.example/postgres', 'https://db.example']) {
+      try {
+        validateDatabaseUrl(value);
+        throw new Error('Expected validation failure');
+      } catch (error) {
+        expect((error as Error).message).toBe('DATABASE_URL must be a valid PostgreSQL connection URI');
+      }
+    }
+  });
+});
 
 describe('Redis configuration', () => {
   it('accepts an optional Redis URI and TLS URI', () => {

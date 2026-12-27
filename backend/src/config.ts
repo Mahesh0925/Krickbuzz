@@ -17,7 +17,17 @@ export function validateEnvironment(): void {
   const missing = required.filter((key) => !process.env[key]?.trim());
   if (missing.length) throw new Error(`Missing required environment variables: ${missing.join(', ')}`);
   if (process.env.JWT_SECRET!.length < 32) throw new Error('JWT_SECRET must be at least 32 characters in production');
-  if (!/^postgres(?:ql)?:\/\//.test(process.env.DATABASE_URL!)) throw new Error('DATABASE_URL must be a PostgreSQL URL');
+  validateDatabaseUrl(process.env.DATABASE_URL);
+}
+
+export function validateDatabaseUrl(value: string | undefined): void {
+  try {
+    const url = new URL(value || '');
+    if (!['postgres:', 'postgresql:'].includes(url.protocol) || !url.hostname ||
+        !url.pathname.slice(1) || url.hash || /\s/.test(value || '')) throw new Error();
+  } catch {
+    throw new Error('DATABASE_URL must be a valid PostgreSQL connection URI');
+  }
 }
 
 export function validateRedisUrl(value: string | undefined): void {
@@ -34,6 +44,14 @@ export function validateRedisUrl(value: string | undefined): void {
 }
 
 validateEnvironment();
+
+if (production && process.env.DATABASE_URL) {
+  const database = new URL(process.env.DATABASE_URL);
+  if (/^db\..+\.supabase\.co$/i.test(database.hostname)) {
+    console.warn('Direct Supabase endpoint configured. Render may require the Supabase Session pooler URI for IPv4 access.');
+  }
+  console.info('Production DATABASE_URL is configured as a PostgreSQL URI.');
+}
 
 const configuredOrigins = (process.env.FRONTEND_URL || '')
   .split(',').map((origin) => origin.trim()).filter(Boolean);

@@ -9,7 +9,9 @@
     "test": "vitest run --testTimeout=30000",
     "load-test": "tsx src/load-test.ts",
     "db:generate": "prisma generate",
-    "db:push": "prisma db push --skip-generate",
+    "db:check": "node scripts/check-database.mjs",
+    "db:diff": "node scripts/prisma-schema.mjs diff",
+    "db:push": "node scripts/prisma-schema.mjs push",
     "db:migrate": "prisma migrate dev"
   },
   "dependencies": {
